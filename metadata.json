@@ -1,0 +1,8 @@
+{
+  "name": "LunasKu - Pengelola Hutang Pribadi",
+  "description": "Aplikasi PWA pengelola hutang pribadi dalam Rupiah untuk menghitung bunga, memantau tagihan jatuh tempo, simulasi pelunasan, dan strategi bebas hutang.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

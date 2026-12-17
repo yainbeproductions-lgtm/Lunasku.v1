@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile stored under users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "Debt": {
+      "title": "Debt",
+      "description": "Personal debt entry owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lenderName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "type": {
+          "type": "string",
+          "enum": ["bank", "kartu_kredit", "pinjol", "paylater", "koperasi", "keluarga"]
+        },
+        "initialPrincipal": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "interestRate": { "type": "number" },
+        "ratePeriod": { "type": "string", "enum": ["bulan", "tahun"] },
+        "interestType": { "type": "string", "enum": ["flat", "efektif", "tanpa_bunga"] },
+        "tenorMonths": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "dueDay": { "type": "number" },
+        "minimumPayment": { "type": "number" },
+        "lateFeeType": { "type": "string", "enum": ["nominal", "persen"] },
+        "lateFeeValue": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "lenderName",
+        "type",
+        "initialPrincipal",
+        "remainingBalance",
+        "interestRate",
+        "ratePeriod",
+        "interestType",
+        "tenorMonths",
+        "startDate",
+        "dueDay",
+        "minimumPayment",
+        "lateFeeType",
+        "lateFeeValue",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Recorded debt payment entry linked to a debt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "debtId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 20 },
+        "time": { "type": "string", "maxLength": 10 },
+        "amount": { "type": "number" },
+        "principalPaid": { "type": "number" },
+        "interestPaid": { "type": "number" },
+        "lateFeePaid": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "installmentNumber": { "type": "number" },
+        "remainingBefore": { "type": "number" },
+        "remainingAfter": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "debtId",
+        "date",
+        "amount",
+        "principalPaid",
+        "interestPaid",
+        "lateFeePaid",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "DocumentRecord": {
+      "title": "DocumentRecord",
+      "description": "Generated PDF document metadata (invoice, payment receipt, reminder, monthly reminder).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": {
+          "type": "string",
+          "enum": ["invoice", "kuitansi", "pengingat", "pengingat_bulanan"]
+        },
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "issuedDate": { "type": "string", "maxLength": 20 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "debtId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lenderName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "debtType": {
+          "type": "string",
+          "enum": ["bank", "kartu_kredit", "pinjol", "paylater", "koperasi", "keluarga"]
+        },
+        "initialPrincipal": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "currentInterest": { "type": "number" },
+        "lateFee": { "type": "number" },
+        "totalBillAmount": { "type": "number" },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Belum Lunas", "Telat", "Lunas"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "kind",
+        "invoiceNumber",
+        "issuedDate",
+        "debtId",
+        "lenderName",
+        "debtType",
+        "initialPrincipal",
+        "remainingBalance",
+        "currentInterest",
+        "lateFee",
+        "totalBillAmount",
+        "dueDate",
+        "status",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "SavingEntry": {
+      "title": "SavingEntry",
+      "description": "Personal daily savings deposit or withdrawal entry stored separately from debts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "kind": { "type": "string", "enum": ["deposit", "withdrawal"] },
+        "amount": { "type": "number" },
+        "label": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "date",
+        "kind",
+        "amount",
+        "label",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User preferences for theme, strategy budget, reminder toggles, savings target, and migration state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "budget": { "type": "number" },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "reminderPrefs": { "type": "object" },
+        "userDisplayName": { "type": "string", "maxLength": 120 },
+        "migratedLocalAt": { "type": "string", "maxLength": 40 },
+        "savingsTarget": { "type": "object" },
+        "savingsReminder": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "budget", "theme", "reminderPrefs", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/debts/{debtId}": {
+      "schema": { "$ref": "#/entities/Debt" },
+      "description": "User-scoped debt entries."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "User-scoped payment history entries."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentRecord" },
+      "description": "User-scoped generated invoice, receipt, and reminder PDF records."
+    },
+    "/users/{userId}/savings/{savingId}": {
+      "schema": { "$ref": "#/entities/SavingEntry" },
+      "description": "User-scoped daily savings ledger entries isolated from debt records."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User-scoped application settings and sync preferences."
+    }
+  }
+}

@@ -1,0 +1,476 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.userId == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 180))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDebtType(val) {
+      return val in ['bank', 'kartu_kredit', 'pinjol', 'paylater', 'koperasi', 'keluarga'];
+    }
+
+    function isValidDebt(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'lenderName',
+          'type',
+          'initialPrincipal',
+          'remainingBalance',
+          'interestRate',
+          'ratePeriod',
+          'interestType',
+          'tenorMonths',
+          'startDate',
+          'dueDay',
+          'minimumPayment',
+          'lateFeeType',
+          'lateFeeValue',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'lenderName',
+          'type',
+          'initialPrincipal',
+          'remainingBalance',
+          'interestRate',
+          'ratePeriod',
+          'interestType',
+          'tenorMonths',
+          'startDate',
+          'dueDay',
+          'minimumPayment',
+          'lateFeeType',
+          'lateFeeValue',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.lenderName is string
+        && data.lenderName.size() >= 1
+        && data.lenderName.size() <= 140
+        && isValidDebtType(data.type)
+        && data.initialPrincipal is number
+        && data.initialPrincipal >= 0
+        && data.remainingBalance is number
+        && data.remainingBalance >= 0
+        && data.interestRate is number
+        && data.interestRate >= 0
+        && data.ratePeriod in ['bulan', 'tahun']
+        && data.interestType in ['flat', 'efektif', 'tanpa_bunga']
+        && data.tenorMonths is number
+        && data.tenorMonths >= 1
+        && data.tenorMonths <= 600
+        && data.startDate is string
+        && data.startDate.size() >= 8
+        && data.startDate.size() <= 20
+        && data.dueDay is number
+        && data.dueDay >= 1
+        && data.dueDay <= 31
+        && data.minimumPayment is number
+        && data.minimumPayment >= 0
+        && data.lateFeeType in ['nominal', 'persen']
+        && data.lateFeeValue is number
+        && data.lateFeeValue >= 0
+        && data.notes is string
+        && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'debtId',
+          'date',
+          'amount',
+          'principalPaid',
+          'interestPaid',
+          'lateFeePaid',
+          'notes',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'debtId',
+          'date',
+          'time',
+          'amount',
+          'principalPaid',
+          'interestPaid',
+          'lateFeePaid',
+          'paymentMethod',
+          'installmentNumber',
+          'remainingBefore',
+          'remainingAfter',
+          'notes',
+          'createdAt'
+        ])
+        && data.userId == userId
+        && isValidId(data.debtId)
+        && data.date is string
+        && data.date.size() >= 8
+        && data.date.size() <= 20
+        && (!('time' in data) || (data.time is string && data.time.size() <= 10))
+        && data.amount is number
+        && data.amount >= 0
+        && data.principalPaid is number
+        && data.principalPaid >= 0
+        && data.interestPaid is number
+        && data.interestPaid >= 0
+        && data.lateFeePaid is number
+        && data.lateFeePaid >= 0
+        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 60))
+        && (!('installmentNumber' in data) || (data.installmentNumber is number && data.installmentNumber >= 1))
+        && (!('remainingBefore' in data) || (data.remainingBefore is number && data.remainingBefore >= 0))
+        && (!('remainingAfter' in data) || (data.remainingAfter is number && data.remainingAfter >= 0))
+        && data.notes is string
+        && data.notes.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDocument(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'kind',
+          'invoiceNumber',
+          'issuedDate',
+          'debtId',
+          'lenderName',
+          'debtType',
+          'initialPrincipal',
+          'remainingBalance',
+          'currentInterest',
+          'lateFee',
+          'totalBillAmount',
+          'dueDate',
+          'status',
+          'notes',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'kind',
+          'invoiceNumber',
+          'issuedDate',
+          'userName',
+          'debtId',
+          'lenderName',
+          'debtType',
+          'initialPrincipal',
+          'remainingBalance',
+          'currentInterest',
+          'lateFee',
+          'totalBillAmount',
+          'dueDate',
+          'status',
+          'paymentsSnapshot',
+          'latestPayment',
+          'paymentTime',
+          'paymentMethod',
+          'installmentNumber',
+          'totalTenor',
+          'remainingBefore',
+          'stampLabel',
+          'nextDueDate',
+          'nextBillAmount',
+          'daysDiff',
+          'countdownLabel',
+          'monthlyInstallmentBase',
+          'monthLabel',
+          'monthlyBills',
+          'notes',
+          'createdAt'
+        ])
+        && data.userId == userId
+        && data.kind in ['invoice', 'kuitansi', 'pengingat', 'pengingat_bulanan']
+        && data.invoiceNumber is string
+        && data.invoiceNumber.size() >= 1
+        && data.invoiceNumber.size() <= 60
+        && data.issuedDate is string
+        && data.issuedDate.size() >= 8
+        && data.issuedDate.size() <= 20
+        && (!('userName' in data) || (data.userName is string && data.userName.size() <= 120))
+        && isValidId(data.debtId)
+        && data.lenderName is string
+        && data.lenderName.size() >= 1
+        && data.lenderName.size() <= 140
+        && isValidDebtType(data.debtType)
+        && data.initialPrincipal is number
+        && data.initialPrincipal >= 0
+        && data.remainingBalance is number
+        && data.remainingBalance >= 0
+        && data.currentInterest is number
+        && data.currentInterest >= 0
+        && data.lateFee is number
+        && data.lateFee >= 0
+        && data.totalBillAmount is number
+        && data.totalBillAmount >= 0
+        && data.dueDate is string
+        && data.dueDate.size() >= 8
+        && data.dueDate.size() <= 20
+        && data.status in ['Belum Lunas', 'Telat', 'Lunas']
+        && (!('paymentsSnapshot' in data) || (data.paymentsSnapshot is list && data.paymentsSnapshot.size() <= 100 && (data.paymentsSnapshot.size() == 0 || data.paymentsSnapshot[0] is map)))
+        && (!('latestPayment' in data) || data.latestPayment is map)
+        && (!('paymentTime' in data) || (data.paymentTime is string && data.paymentTime.size() <= 10))
+        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 60))
+        && (!('installmentNumber' in data) || (data.installmentNumber is number && data.installmentNumber >= 1))
+        && (!('totalTenor' in data) || (data.totalTenor is number && data.totalTenor >= 1))
+        && (!('remainingBefore' in data) || (data.remainingBefore is number && data.remainingBefore >= 0))
+        && (!('stampLabel' in data) || data.stampLabel in ['Cicilan Lunas', 'Hutang Lunas'])
+        && (!('nextDueDate' in data) || (data.nextDueDate is string && data.nextDueDate.size() <= 20))
+        && (!('nextBillAmount' in data) || (data.nextBillAmount is number && data.nextBillAmount >= 0))
+        && (!('daysDiff' in data) || data.daysDiff is number)
+        && (!('countdownLabel' in data) || (data.countdownLabel is string && data.countdownLabel.size() <= 60))
+        && (!('monthlyInstallmentBase' in data) || (data.monthlyInstallmentBase is number && data.monthlyInstallmentBase >= 0))
+        && (!('monthLabel' in data) || (data.monthLabel is string && data.monthLabel.size() <= 40))
+        && (!('monthlyBills' in data) || (data.monthlyBills is list && data.monthlyBills.size() <= 100 && (data.monthlyBills.size() == 0 || data.monthlyBills[0] is map)))
+        && data.notes is string
+        && data.notes.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSaving(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'date',
+          'kind',
+          'amount',
+          'label',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'date',
+          'kind',
+          'amount',
+          'label',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.date is string
+        && data.date.size() >= 8
+        && data.date.size() <= 20
+        && data.kind in ['deposit', 'withdrawal']
+        && data.amount is number
+        && data.amount > 0
+        && data.label is string
+        && data.label.size() <= 80
+        && data.notes is string
+        && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.keys().hasAll(['userId', 'budget', 'theme', 'reminderPrefs', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId',
+          'budget',
+          'theme',
+          'reminderPrefs',
+          'userDisplayName',
+          'migratedLocalAt',
+          'savingsTarget',
+          'savingsReminder',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.budget is number
+        && data.budget >= 0
+        && data.theme in ['light', 'dark', 'system']
+        && data.reminderPrefs is map
+        && data.reminderPrefs.keys().hasAll(['enabled', 'h7', 'h3', 'h1'])
+        && data.reminderPrefs.keys().hasOnly(['enabled', 'h7', 'h3', 'h1'])
+        && data.reminderPrefs.enabled is bool
+        && data.reminderPrefs.h7 is bool
+        && data.reminderPrefs.h3 is bool
+        && data.reminderPrefs.h1 is bool
+        && (!('userDisplayName' in data) || (data.userDisplayName is string && data.userDisplayName.size() <= 120))
+        && (!('migratedLocalAt' in data) || (data.migratedLocalAt is string && data.migratedLocalAt.size() <= 40))
+        && (!('savingsTarget' in data) || (
+          data.savingsTarget is map
+          && data.savingsTarget.keys().hasAll(['amount', 'targetDate'])
+          && data.savingsTarget.keys().hasOnly(['amount', 'targetDate'])
+          && data.savingsTarget.amount is number
+          && data.savingsTarget.amount >= 0
+          && data.savingsTarget.targetDate is string
+          && data.savingsTarget.targetDate.size() <= 20
+        ))
+        && (!('savingsReminder' in data) || (
+          data.savingsReminder is map
+          && data.savingsReminder.keys().hasAll(['enabled', 'time'])
+          && data.savingsReminder.keys().hasOnly(['enabled', 'time'])
+          && data.savingsReminder.enabled is bool
+          && data.savingsReminder.time is string
+          && data.savingsReminder.time.size() <= 10
+        ))
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /debts/{debtId} {
+        allow get: if isOwner(userId) && isValidId(debtId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(debtId)
+          && isValidDebt(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(debtId)
+          && isValidDebt(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'lenderName',
+            'type',
+            'initialPrincipal',
+            'remainingBalance',
+            'interestRate',
+            'ratePeriod',
+            'interestType',
+            'tenorMonths',
+            'startDate',
+            'dueDay',
+            'minimumPayment',
+            'lateFeeType',
+            'lateFeeValue',
+            'notes',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(debtId);
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isOwner(userId) && isValidId(paymentId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(paymentId)
+          && isValidPayment(incoming(), userId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/debts/$(incoming().debtId));
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(paymentId);
+      }
+
+      match /documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(docId)
+          && isValidDocument(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      match /savings/{savingId} {
+        allow get: if isOwner(userId) && isValidId(savingId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(savingId)
+          && isValidSaving(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(savingId)
+          && isValidSaving(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'date',
+            'kind',
+            'amount',
+            'label',
+            'notes',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(savingId);
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(settingId)
+          && isValidSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(settingId)
+          && isValidSettings(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'budget',
+            'theme',
+            'reminderPrefs',
+            'userDisplayName',
+            'migratedLocalAt',
+            'savingsTarget',
+            'savingsReminder',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+    }
+  }
+}
